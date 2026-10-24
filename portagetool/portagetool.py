@@ -325,9 +325,21 @@ def add_accept_keyword(package: str) -> None:
         )
 
 
+def _iuse_of_best_visible(package: str) -> set[str]:
+    """The USE flags declared by the version an emerge of package would
+    merge, which need not be installed."""
+    cpv = _portdb().xmatch("bestmatch-visible", package)
+    if not cpv:
+        raise click.ClickException(f"No visible package matches '{package}'")
+    (iuse,) = _portdb().aux_get(cpv, ["IUSE"])
+    return {_f.lstrip("+-") for _f in iuse.split()}
+
+
 def set_use_flag_for_package(*, package: str, flag: str) -> None:
     package = qualify_package(package)
-    valid_flags = get_use_flags_for_package(package=package)
+    # against the version that would be merged rather than an installed
+    # one: a flag is usually set ahead of the merge it is for
+    valid_flags = _iuse_of_best_visible(package)
 
     package_group, package_name = package.split("/")
     raw_flag = flag.removeprefix("-")
