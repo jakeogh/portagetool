@@ -250,7 +250,12 @@ def install_packages(
     )
 
     if force:
-        _env["CONFIG_PROTECT"] = "-*"
+        # autounmask writes its changes under /etc/portage, where protection
+        # would leave them as ._cfg files emerge never reads. Everywhere else
+        # protection stands: a configuration file changed since its package
+        # wrote it -- a group's, the install's own -- stays, and the
+        # package's version waits beside it as ._cfgNNNN_, as on any merge.
+        _env["CONFIG_PROTECT_MASK"] = " ".join(filter(None, (os.environ.get("CONFIG_PROTECT_MASK"), "/etc/portage")))
         emerge_command.bake(
             "--autounmask",
             "--autounmask-write",
